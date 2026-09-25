@@ -157,7 +157,7 @@ run_windows_integration() {
     echo "[INFO] Running x86 integration smoke with $exe_path" >&2
   else
     debug_json="windows_x64_integration_smoke_debug.json"
-    failure_message="[WARN] x64 integration smoke failed (exit code"
+    failure_message="[ERROR] x64 integration smoke failed (exit code"
     echo "[INFO] Running x64 integration smoke with $exe_path" >&2
   fi
 
@@ -171,10 +171,14 @@ run_windows_integration() {
     exitcode=$?
     if [[ "$ARCH" == "i686" ]]; then
       echo "$failure_message $exitcode"
-    else
-      echo "$failure_message $exitcode), continuing"
+      exit 0
     fi
-    exit 0
+    # x64 is the platform roasters run. A second launch that does not hand its
+    # deep link to the running app and exit is the Windows startup defect the
+    # release notes claim fixed; it failed here on 0.4.4 (exit 66) while the
+    # build stayed green, because this branch used to exit 0.
+    echo "$failure_message $exitcode): a second launch must forward to the running app and exit"
+    exit "$exitcode"
   }
 }
 
