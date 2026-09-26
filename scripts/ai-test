@@ -25,6 +25,20 @@ cd "$ROOT_DIR"
 
 MODE="${1:-smoke}"
 
+# ── Compute lease ─────────────────────────────────────────────────────────────
+# These checks are light (weight 1), but every runner takes its share of
+# machine:compute (`lease`, from ~/code/agent-leases) so `lease status` shows
+# the whole machine. LEASE_HELD marks the inner run of the re-exec.
+if [[ -z "${LEASE_HELD:-}" && "$MODE" != help && "$MODE" != --help && "$MODE" != -h ]]; then
+  LEASE_BIN="${LEASE_BIN:-$HOME/.local/bin/lease}"
+  if [[ -x "$LEASE_BIN" ]]; then
+    LEASE_HELD=machine:compute exec "$LEASE_BIN" run machine:compute \
+      --weight 1 --label "rostoc-updates ai-test ${MODE}" -- "$0" "$@"
+  else
+    echo "[ai-test] WARNING: lease not installed at ${LEASE_BIN}; running without the compute lease" >&2
+  fi
+fi
+
 ARTIFACTS=".artifacts/test"
 mkdir -p "$ARTIFACTS"
 
