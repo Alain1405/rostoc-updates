@@ -104,9 +104,12 @@ need to remember it, but you do need to react correctly:
   manager (pre-commit, husky) reinstalls its own hook, re-run
   `./commit-queue install-hook` — it chains the existing hook after the gate.
 
-The queue file `.commit-queue` sits at the main worktree root (gitignored).
-The same system runs in rostoc, rostoc-updates, rostoc-backend, and rostoc-kb;
-each repo has its own independent queue.
+`./commit-queue` is a wrapper over `lease` (`~/code/agent-leases`), the same
+machinery for every shared resource on this machine. Queue state lives under
+`~/.local/state/leases/index/<repo>/`; `lease status` shows every repo's holder
+together with the machine's load, and `./commit-queue log` the audit trail. The
+same system runs in rostoc, rostoc-updates, rostoc-backend, and rostoc-kb; each
+repo has its own queue.
 
 ### The guard (destructive commands)
 
