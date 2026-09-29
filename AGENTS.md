@@ -53,6 +53,8 @@ permissions:
 
 ## Validation
 
+Heavy lanes run on the remote test box: `./scripts/ai-test <lane>` routes itself; the rules are in `~/code/agent-leases/AGENTS-tb.md` (the one copy).
+
 Run the local CI checks before committing workflow or script changes:
 
 ```bash
