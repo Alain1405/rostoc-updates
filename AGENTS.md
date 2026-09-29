@@ -53,7 +53,7 @@ permissions:
 
 ## Validation
 
-Heavy lanes run on the remote test box: `./scripts/ai-test <lane>` routes itself; the rules are in `~/code/agent-leases/AGENTS-tb.md` (the one copy).
+This repo has no test-box lanes yet (no `.testbox.ini`): `./scripts/ai-test` runs here under `lease`. The test-box rules for the other rostoc repos are in `~/code/agent-leases/AGENTS-tb.md` (the one copy).
 
 Run the local CI checks before committing workflow or script changes:
 
