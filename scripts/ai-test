@@ -25,6 +25,19 @@ cd "$ROOT_DIR"
 
 MODE="${1:-smoke}"
 
+# ── Remote test box ───────────────────────────────────────────────────────────
+# A lane the repo's .testbox.ini declares goes through `tb` (~/code/agent-leases,
+# AGENTS-tb.md there): it runs on the remote test box, or comes back here with
+# TB=off when it stays local. LEASE_HELD marks a run already inside the lease
+# chain (and every run on the box); TB=off is the operator's escape hatch.
+if [[ -z "${LEASE_HELD:-}" && "${TB:-}" != off && -f "$ROOT_DIR/.testbox.ini" ]] &&
+  grep -q "^\[lane\.${MODE}\]" "$ROOT_DIR/.testbox.ini" 2>/dev/null; then
+  TB_BIN="${TB_BIN:-$HOME/.local/bin/tb}"
+  if [[ -x "$TB_BIN" ]]; then
+    exec "$TB_BIN" dispatch --lane "$MODE" -- "$0" "$@"
+  fi
+fi
+
 # ── Compute lease ─────────────────────────────────────────────────────────────
 # These checks are light (weight 1), but every runner takes its share of
 # machine:compute (`lease`, from ~/code/agent-leases) so `lease status` shows
