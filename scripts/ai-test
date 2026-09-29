@@ -26,15 +26,20 @@ cd "$ROOT_DIR"
 MODE="${1:-smoke}"
 
 # ── Remote test box ───────────────────────────────────────────────────────────
-# A lane the repo's .testbox.ini declares goes through `tb` (~/code/agent-leases,
-# AGENTS-tb.md there): it runs on the remote test box, or comes back here with
-# TB=off when it stays local. LEASE_HELD marks a run already inside the lease
-# chain (and every run on the box); TB=off is the operator's escape hatch.
-if [[ -z "${LEASE_HELD:-}" && "${TB:-}" != off && -f "$ROOT_DIR/.testbox.ini" ]] &&
-  grep -q "^\[lane\.${MODE}\]" "$ROOT_DIR/.testbox.ini" 2>/dev/null; then
+# Every lane goes through `tb dispatch` (~/code/agent-leases, AGENTS-tb.md
+# there): it runs on the remote test box, or comes back here with TB=off
+# TB_DISPATCHED=local when it stays local. TB=off is also the operator's
+# escape hatch and the box's own marker. LEASE_HELD is not read here: `lease
+# run` sets it for every child. With no tb installed, a lane the manifest
+# declares is not run here; GitHub Actions (no tb) runs everything as before.
+if [[ "${TB:-}" != off && -z "${GITHUB_ACTIONS:-}" && -f "$ROOT_DIR/.testbox.ini" ]]; then
   TB_BIN="${TB_BIN:-$HOME/.local/bin/tb}"
   if [[ -x "$TB_BIN" ]]; then
     exec "$TB_BIN" dispatch --lane "$MODE" -- "$0" "$@"
+  fi
+  if grep -q "^\[lane\.${MODE}\]" "$ROOT_DIR/.testbox.ini" 2>/dev/null; then
+    echo "[ai-test] ${MODE} is a test-box lane and tb is not installed at ${TB_BIN}: not run here (exit 75)" >&2
+    exit 75
   fi
 fi
 
