@@ -5,9 +5,12 @@ set -euo pipefail
 COMMAND=${1:?COMMAND is required}
 shift
 
+# Only dev builds get development-mode Vite and the devtools feature. Staging
+# is the beta channel's app from 0.4.14 (row 314, decision 35): a customer
+# build like production.
 variant_uses_dev_tooling() {
   case "${ROSTOC_APP_VARIANT:-production}" in
-    staging|dev)
+    dev)
       return 0
       ;;
     *)
@@ -102,7 +105,7 @@ init_platform_config() {
   local mode_flag=""
   local features_flag=""
 
-  # Non-production variants keep development-mode tooling enabled in CI.
+  # Dev builds keep development-mode tooling enabled in CI.
   if variant_uses_dev_tooling; then
     mode_flag="--mode development"
     features_flag="--features devtools"
