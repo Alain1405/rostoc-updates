@@ -11,6 +11,7 @@ function Get-ProductNameForVariant {
     switch ($Variant) {
         'staging' { return 'Rostoc-staging' }
         'dev' { return 'Rostoc-dev' }
+        'internal' { return 'Rostoc-internal' }
         default { return 'Rostoc' }
     }
 }

@@ -22,7 +22,11 @@
     "An optional leg still cannot gate a release: is_optional keeps it",
     "continue-on-error, and the publish jobs list the secondary builds in",
     "`needs` but not in `if`, so a failed one is waited for and then published",
-    "without."
+    "without.",
+    "",
+    "The internal legs (0.4.14 item 40) build the staff-only app. They are",
+    "optional, so they never gate a release, upload privately, and publish",
+    "nothing: build.yml selects them only for variant 'internal', never for 'all'."
   ],
   "production": [
     {
@@ -114,6 +118,35 @@
       "platform": "linux",
       "arch": "x86_64",
       "name": "Linux AppImage x86-64 \u2014 Staging",
+      "is_optional": true,
+      "publish_wave": "primary"
+    }
+  ],
+  "internal": [
+    {
+      "variant": "internal",
+      "os": "macos-26",
+      "platform": "macos",
+      "arch": "aarch64",
+      "name": "macOS ARM64 (M1) \u2014 Internal",
+      "is_optional": true,
+      "publish_wave": "primary"
+    },
+    {
+      "variant": "internal",
+      "os": "windows-2022",
+      "platform": "windows",
+      "arch": "x86_64",
+      "name": "Windows x64 \u2014 Internal",
+      "is_optional": true,
+      "publish_wave": "primary"
+    },
+    {
+      "variant": "internal",
+      "os": "ubuntu-22.04",
+      "platform": "linux",
+      "arch": "x86_64",
+      "name": "Linux AppImage x86-64 \u2014 Internal",
       "is_optional": true,
       "publish_wave": "primary"
     }

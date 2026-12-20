@@ -243,6 +243,11 @@ set_tauri_config_flag() {
         config_flag="src-tauri/tauri.staging.conf.json"
       fi
       ;;
+    internal)
+      # The staff-only app (0.4.14 item 40) builds for Apple Silicon, Windows
+      # x64 and Linux only, from one overlay.
+      config_flag="src-tauri/tauri.internal.conf.json"
+      ;;
     dev)
       config_flag="src-tauri/tauri.dev.conf.json"
       ;;
