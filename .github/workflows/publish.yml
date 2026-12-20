@@ -249,17 +249,6 @@ jobs:
 
           echo "Successfully published release metadata (HTTP $status_code)"
 
-      - name: Upload manifest generation debug logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: manifest-debug-logs-${{ env.RELEASE_CHANNEL }}
-          path: |
-            macos-artifacts/
-            windows-artifacts/
-            linux-artifacts/
-          retention-days: 7
-          if-no-files-found: warn
 
   # NOTE: GitHub Pages publishing removed - backend now serves manifests dynamically
   # via API endpoints. Manifests are generated from database queries, not static files.

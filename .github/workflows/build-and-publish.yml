@@ -379,6 +379,36 @@ jobs:
       backend_publish_url: ${{ inputs.backend_publish_url || 'https://api.rostoc.co/api/updates/publish/' }}
     secrets: inherit
 
+  # Phase 5: Delete this run's installer artifacts (decision 41). The
+  # repository is public; publish and the Windows update smoke have read them by
+  # now, so none outlives the run. Runs whatever happened before it, and its
+  # result does not feed the release's status.
+  delete-installer-artifacts:
+    if: always()
+    needs:
+      [
+        build,
+        build-secondary-production,
+        build-secondary-staging,
+        update-smoke-windows,
+        publish-production,
+        publish-staging,
+      ]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Checkout workflow scripts
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - name: Delete this run's installer artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: bash scripts/ci/delete_run_installer_artifacts.sh
+
   # Phase 4: Finalize (update commit status)
   finalize:
     if: always()

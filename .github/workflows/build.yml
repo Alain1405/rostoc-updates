@@ -394,21 +394,11 @@ jobs:
           path: |
             updates/windows/Rostoc-${{ steps.prep.outputs.version }}-windows-x64.msi
             updates/windows/Rostoc-${{ steps.prep.outputs.version }}-windows-x64.msi.sig
-          retention-days: 7
+          # Read by the update smoke in the same run, then deleted by the run's
+          # last job; one day is the backstop (decision 41).
+          retention-days: 1
           if-no-files-found: error
 
-      # --- Upload partial artifacts on failure ---
-      - name: Upload partial artifacts (if build failed)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: partial-artifacts-${{ matrix.variant }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ github.run_number }}
-          path: |
-            private-src/target/release/bundle/**/*
-            private-src/src-tauri/target/release/bundle/**/*
-            updates/**/*
-          retention-days: 7
-          if-no-files-found: ignore
 
       # --- Setup upterm for interactive debugging ---
       - name: Setup upterm session (debug mode)
