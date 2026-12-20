@@ -29,9 +29,11 @@ on:
         type: string
         default: 'all'
         description: >-
-          Which channel variant to build: 'production', 'staging', or 'all'.
-          Naming one keeps a channel's builds independent of the other's, so a
-          slow staging leg cannot hold up a production publish.
+          Which channel variant to build: 'production', 'staging', 'internal'
+          or 'all'. Naming one keeps a channel's builds independent of the
+          other's, so a slow staging leg cannot hold up a production publish.
+          'internal' is the staff-only app (0.4.14 item 40): 'all' never
+          includes it, and it uploads privately and publishes nothing.
 
 env:
   PRIVATE_REPO: Rostoc/rostoc
@@ -71,9 +73,9 @@ jobs:
           esac
 
           case "$VARIANT" in
-            production|staging|all) ;;
+            production|staging|internal|all) ;;
             *)
-              echo "::error::Invalid variant '$VARIANT' (expected 'production', 'staging' or 'all')"
+              echo "::error::Invalid variant '$VARIANT' (expected 'production', 'staging', 'internal' or 'all')"
               exit 1
               ;;
           esac
@@ -81,9 +83,9 @@ jobs:
           # Every leg must be claimed by exactly one scope. Without this a typo
           # in publish_wave would drop a platform from the build silently, and
           # the first sign of it would be a manifest missing that platform.
-          TOTAL=$(jq '[.production[], .staging[]] | length' "$CONFIG")
+          TOTAL=$(jq '[.production[], .staging[], .internal[]] | length' "$CONFIG")
           CLAIMED=$(jq '
-            [.production[], .staging[]]
+            [.production[], .staging[], .internal[]]
             | map(select(
                 (.is_optional == false and (.publish_wave // "primary") == "primary")
                 or (.is_optional == true and (.publish_wave // "primary") == "primary")
@@ -97,11 +99,14 @@ jobs:
 
           PROD_MATRIX=$(jq -c "[.production[] | select($FILTER)]" "$CONFIG")
           STAGING_MATRIX=$(jq -c "[.staging[] | select($FILTER)]" "$CONFIG")
+          INTERNAL_MATRIX=$(jq -c "[.internal[] | select($FILTER)]" "$CONFIG")
 
           if [[ "$VARIANT" == "production" ]]; then
             MATRIX="$PROD_MATRIX"
           elif [[ "$VARIANT" == "staging" ]]; then
             MATRIX="$STAGING_MATRIX"
+          elif [[ "$VARIANT" == "internal" ]]; then
+            MATRIX="$INTERNAL_MATRIX"
           elif [[ "${{ inputs.is_release }}" == "true" ]]; then
             # Release builds: both production and staging
             MATRIX=$(jq -s -c 'add' <(echo "$PROD_MATRIX") <(echo "$STAGING_MATRIX"))
@@ -142,8 +147,8 @@ jobs:
       VITE_WEB_APP_URL: https://auth.rostoc.co
       VITE_PRICING_URL: https://rostoc.co/pricing
       ROSTOC_APP_VARIANT: ${{ matrix.variant }}
-      ROSTOC_UPDATE_CHANNEL: ${{ matrix.variant == 'staging' && 'staging' || 'stable' }}
-      DO_RELEASE_PREFIX: ${{ matrix.variant == 'staging' && 'releases/staging' || 'releases' }}
+      ROSTOC_UPDATE_CHANNEL: ${{ matrix.variant == 'staging' && 'staging' || matrix.variant == 'internal' && 'none' || 'stable' }}
+      DO_RELEASE_PREFIX: ${{ matrix.variant == 'staging' && 'releases/staging' || matrix.variant == 'internal' && 'internal' || 'releases' }}
       # Harden crates.io fetches against intermittent HTTP/2 framing errors.
       CARGO_NET_RETRY: '10'
       CARGO_HTTP_MULTIPLEXING: 'false'

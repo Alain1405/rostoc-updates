@@ -31,7 +31,7 @@ inputs:
     description: 'DigitalOcean Spaces endpoint'
     required: false
   variant:
-    description: 'App variant (production|staging|dev)'
+    description: 'App variant (production|staging|internal|dev)'
     required: false
     default: 'production'
 
@@ -79,7 +79,9 @@ runs:
         SPACES_ENDPOINT: ${{ inputs.do_spaces_endpoint }}
         VERSION: ${{ inputs.version }}
         ARCH: ${{ inputs.arch }}
-        RELEASE_PREFIX: ${{ inputs.variant == 'staging' && 'releases/staging' || inputs.variant == 'dev' && 'releases/dev' || 'releases' }}
+        RELEASE_PREFIX: ${{ inputs.variant == 'staging' && 'releases/staging' || inputs.variant == 'dev' && 'releases/dev' || inputs.variant == 'internal' && 'internal' || 'releases' }}
+        # The internal staff build is private (0.4.14 item 40): no public URL.
+        UPLOAD_ACL: ${{ inputs.variant == 'internal' && 'private' || 'public-read' }}
         PRODUCT_NAME: ${{ steps.prepare-macos.outputs.product_name }}
         TARBALL_NAME: ${{ steps.prepare-macos.outputs.tarball_name }}
         DMG_NAME: ${{ steps.prepare-macos.outputs.dmg_name }}
@@ -126,7 +128,9 @@ runs:
         SPACES_ENDPOINT: ${{ inputs.do_spaces_endpoint }}
         VERSION: ${{ inputs.version }}
         ARCH: ${{ inputs.arch }}
-        RELEASE_PREFIX: ${{ inputs.variant == 'staging' && 'releases/staging' || inputs.variant == 'dev' && 'releases/dev' || 'releases' }}
+        RELEASE_PREFIX: ${{ inputs.variant == 'staging' && 'releases/staging' || inputs.variant == 'dev' && 'releases/dev' || inputs.variant == 'internal' && 'internal' || 'releases' }}
+        # The internal staff build is private (0.4.14 item 40): no public URL.
+        UPLOAD_ACL: ${{ inputs.variant == 'internal' && 'private' || 'public-read' }}
         MSI_NAME: ${{ steps.prepare-windows.outputs.msi_name }}
         ARCHIVE_NAME: ${{ steps.prepare-windows.outputs.archive_name }}
         PRODUCT_NAME: ${{ steps.prepare-windows.outputs.product_name }}
@@ -164,14 +168,34 @@ runs:
         SPACES_BUCKET: ${{ inputs.do_spaces_bucket }}
         SPACES_ENDPOINT: ${{ inputs.do_spaces_endpoint }}
         VERSION: ${{ inputs.version }}
-        RELEASE_PREFIX: ${{ inputs.variant == 'staging' && 'releases/staging' || inputs.variant == 'dev' && 'releases/dev' || 'releases' }}
+        RELEASE_PREFIX: ${{ inputs.variant == 'staging' && 'releases/staging' || inputs.variant == 'dev' && 'releases/dev' || inputs.variant == 'internal' && 'internal' || 'releases' }}
+        # The internal staff build is private (0.4.14 item 40): no public URL.
+        UPLOAD_ACL: ${{ inputs.variant == 'internal' && 'private' || 'public-read' }}
         APPIMAGE_NAME: ${{ steps.prepare-linux.outputs.appimage_name }}
         PRODUCT_NAME: ${{ steps.prepare-linux.outputs.product_name }}
       run: bash ../scripts/ci/run_build_artifacts.sh upload-linux
 
     # ======== Upload for manifest generation ========
+    # ======== Internal staff build ========
+    # It has no manifest and no publish (0.4.14 item 40): the private Spaces
+    # objects above are its only copy. The summary names their keys, never a
+    # link; scripts/internal_build_links.sh makes the time-limited links.
+    - name: '[Internal] Name the private objects'
+      if: ${{ inputs.variant == 'internal' && inputs.is_release == 'true' && steps.detect-release-token.outputs.available == 'true' }}
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        PLATFORM: ${{ inputs.platform }}
+        ARCH: ${{ inputs.arch }}
+      run: |
+        {
+          echo "### Internal build: ${PLATFORM} ${ARCH}"
+          echo "Uploaded privately under \`internal/v${VERSION}/\`. No Actions artifact is kept."
+          echo "Links for staff: \`scripts/internal_build_links.sh ${VERSION}\` on a machine with the Spaces keys."
+        } >> "$GITHUB_STEP_SUMMARY"
+
     - name: Upload artifacts for manifest generation
-      if: ${{ inputs.is_release == 'true' }}
+      if: ${{ inputs.is_release == 'true' && inputs.variant != 'internal' }}
       uses: actions/upload-artifact@v4
       with:
         name: ${{ inputs.variant == 'staging' && 'rostoc-updates-staging' || inputs.variant == 'dev' && 'rostoc-updates-dev' || 'rostoc-updates-stable' }}-${{ inputs.platform }}-${{ inputs.arch }}

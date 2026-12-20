@@ -104,6 +104,22 @@ jobs:
       variant: staging
     secrets: inherit
 
+  # Phase 2c': the internal staff app (0.4.14 item 40). Its legs are optional,
+  # so a failed one never fails the release; nothing below needs this job, so
+  # the publishes do not wait for it. It uploads privately to Spaces under
+  # internal/ and keeps no Actions artifact and no manifest.
+  build-secondary-internal:
+    if: ${{ inputs.is_release }}
+    needs: setup
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.ref }}
+      commit_sha: ${{ needs.setup.outputs.resolved_commit_sha }}
+      is_release: true
+      scope: secondary
+      variant: internal
+    secrets: inherit
+
   # Phase 2d used to build macOS Intel on its own, for a second publish. It is
   # gone: Intel now builds with the other optional platforms in Phase 2b/2c and
   # ships in the single publish below. See .github/config/build-matrix.json for

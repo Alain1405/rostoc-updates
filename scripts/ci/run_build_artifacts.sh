@@ -12,6 +12,9 @@ product_name_for_variant() {
     dev)
       echo "Rostoc-dev"
       ;;
+    internal)
+      echo "Rostoc-internal"
+      ;;
     *)
       echo "Rostoc"
       ;;
@@ -171,8 +174,8 @@ upload_macos() {
   echo "[INFO] Expected tarball checksum: ${tarball_checksum}"
 
   echo "[INFO] Uploading tarball..."
-  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/macos/${tarball_name}" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${tarball_name}" --acl public-read
-  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/macos/${tarball_name}.sig" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${tarball_name}.sig" --acl public-read
+  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/macos/${tarball_name}" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${tarball_name}" --acl "${UPLOAD_ACL:-public-read}"
+  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/macos/${tarball_name}.sig" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${tarball_name}.sig" --acl "${UPLOAD_ACL:-public-read}"
 
   if [[ -n "$dmg_name" && -f "../updates/macos/${dmg_name}" ]]; then
     echo "[INFO] Uploading signed, unstapled DMG for backend-managed notarization"
@@ -182,7 +185,7 @@ upload_macos() {
     echo "[INFO] Expected DMG checksum: ${dmg_checksum}"
 
     dmg_s3_url="s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${dmg_name}"
-    aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/macos/${dmg_name}" "${dmg_s3_url}" --acl public-read
+    aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/macos/${dmg_name}" "${dmg_s3_url}" --acl "${UPLOAD_ACL:-public-read}"
 
     bash ../.github/scripts/verify-s3-upload.sh "../updates/macos/${dmg_name}" "${dmg_s3_url}" "${dmg_checksum}" "${SPACES_ENDPOINT}"
   fi
@@ -220,11 +223,11 @@ upload_windows() {
 
   echo "[INFO] Uploading MSI installer..."
   msi_s3_url="s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${msi_name}"
-  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/windows/${msi_name}" "${msi_s3_url}" --acl public-read
+  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/windows/${msi_name}" "${msi_s3_url}" --acl "${UPLOAD_ACL:-public-read}"
 
   bash ../.github/scripts/verify-s3-upload.sh "../updates/windows/${msi_name}" "${msi_s3_url}" "${msi_checksum}" "${SPACES_ENDPOINT}"
 
-  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/windows/${msi_name}.sig" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${msi_name}.sig" --acl public-read
+  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/windows/${msi_name}.sig" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${msi_name}.sig" --acl "${UPLOAD_ACL:-public-read}"
 
   echo "[INFO] ✅ Windows MSI and signature uploaded (MSI will be used for auto-updates)"
   echo "[INFO] Tauri v2: MSI file serves as both installer and updater archive"
@@ -351,10 +354,10 @@ upload_linux() {
   echo "[INFO] Product name: ${product_name}"
   echo "[INFO] AppImage: ${appimage_name}"
 
-  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/linux/${appimage_name}" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${appimage_name}" --acl public-read
+  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/linux/${appimage_name}" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${appimage_name}" --acl "${UPLOAD_ACL:-public-read}"
   # The updater fetches the .sig from the sibling path the manifest advertises;
   # shipping the AppImage without it leaves the download unverifiable.
-  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/linux/${appimage_name}.sig" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${appimage_name}.sig" --acl public-read
+  aws s3 cp --endpoint-url "${SPACES_ENDPOINT}" "../updates/linux/${appimage_name}.sig" "s3://${SPACES_BUCKET}/${release_prefix}/v${version}/${appimage_name}.sig" --acl "${UPLOAD_ACL:-public-read}"
 
   echo "[INFO] ✅ Linux upload complete"
 }

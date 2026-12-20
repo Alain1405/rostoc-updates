@@ -152,6 +152,9 @@ assert_config_flag staging macos aarch64 src-tauri/tauri.staging.conf.json 11.0
 assert_config_flag staging macos x86_64 src-tauri/tauri.macos.intel.staging.conf.json 10.15
 assert_config_flag staging windows x86_64 src-tauri/tauri.staging.conf.json ""
 assert_config_flag dev windows x86_64 src-tauri/tauri.dev.conf.json ""
+assert_config_flag internal macos aarch64 src-tauri/tauri.internal.conf.json 11.0
+assert_config_flag internal windows x86_64 src-tauri/tauri.internal.conf.json ""
+assert_config_flag internal linux x86_64 src-tauri/tauri.internal.conf.json ""
 echo ""
 
 # Test Case 6: Verify bundle target selection for compile commands
