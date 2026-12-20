@@ -249,8 +249,10 @@ jobs:
 
           echo "Successfully published release metadata (HTTP $status_code)"
 
-      - name: Upload manifest generation debug logs
-        if: always()
+      # This copy holds every platform's installers and nothing reads it, so it
+      # is uploaded only on a re-run with debug logging (decision 41).
+      - name: Upload manifest generation debug logs (debug re-run only)
+        if: always() && runner.debug == '1'
         uses: actions/upload-artifact@v4
         with:
           name: manifest-debug-logs-${{ env.RELEASE_CHANNEL }}
@@ -258,7 +260,7 @@ jobs:
             macos-artifacts/
             windows-artifacts/
             linux-artifacts/
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: warn
 
   # NOTE: GitHub Pages publishing removed - backend now serves manifests dynamically

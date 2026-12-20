@@ -176,3 +176,6 @@ runs:
       with:
         name: ${{ inputs.variant == 'staging' && 'rostoc-updates-staging' || inputs.variant == 'dev' && 'rostoc-updates-dev' || 'rostoc-updates-stable' }}-${{ inputs.platform }}-${{ inputs.arch }}
         path: updates/*
+        # publish.yml reads these in the same run; one day keeps the public
+        # repository from serving every installer for 90 days (decision 41).
+        retention-days: 1

@@ -394,12 +394,15 @@ jobs:
           path: |
             updates/windows/Rostoc-${{ steps.prep.outputs.version }}-windows-x64.msi
             updates/windows/Rostoc-${{ steps.prep.outputs.version }}-windows-x64.msi.sig
-          retention-days: 7
+          # Read by the update smoke in the same run (decision 41).
+          retention-days: 1
           if-no-files-found: error
 
       # --- Upload partial artifacts on failure ---
-      - name: Upload partial artifacts (if build failed)
-        if: failure()
+      # Nothing reads these, and the repository is public, so the installers are
+      # kept only on a re-run with debug logging (decision 41).
+      - name: Upload partial artifacts (if build failed, debug re-run only)
+        if: failure() && runner.debug == '1'
         uses: actions/upload-artifact@v4
         with:
           name: partial-artifacts-${{ matrix.variant }}-${{ matrix.platform }}-${{ matrix.arch }}-${{ github.run_number }}
@@ -407,7 +410,7 @@ jobs:
             private-src/target/release/bundle/**/*
             private-src/src-tauri/target/release/bundle/**/*
             updates/**/*
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: ignore
 
       # --- Setup upterm for interactive debugging ---
