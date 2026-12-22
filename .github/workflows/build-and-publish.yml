@@ -396,11 +396,18 @@ jobs:
     secrets: inherit
 
   # Phase 5: Delete this run's installer artifacts (decision 41). The
-  # repository is public; publish and the Windows update smoke have read them by
-  # now, so none outlives the run. Runs whatever happened before it, and its
-  # result does not feed the release's status.
+  # repository is public, so they go as soon as nothing in the run needs them
+  # again: a release once both channels are published, a CI run once the Windows
+  # update smoke has passed. After a failure they stay, because "Re-run failed
+  # jobs" reads the installers the good legs already built; without them one
+  # flaky leg costs a full rebuild. The re-run then deletes them, and one-day
+  # retention is the backstop if nobody re-runs. Its own failure never changes
+  # the release's result.
   delete-installer-artifacts:
-    if: always()
+    if: >-
+      ${{ always() && needs.update-smoke-windows.result == 'success' &&
+      (!inputs.is_release ||
+      (needs.publish-production.result == 'success' && needs.publish-staging.result == 'success')) }}
     needs:
       [
         build,

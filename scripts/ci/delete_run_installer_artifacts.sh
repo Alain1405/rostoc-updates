@@ -6,11 +6,10 @@
 # only inside the run that made them: rostoc-updates-<channel>-<platform>-<arch>
 # (publish.yml builds the manifest from them) and windows-msi-for-smoke-<run>
 # (the Windows update smoke installs it). The last job of build-and-publish.yml
-# runs this script, whatever happened before it, so neither outlives its run
-# (decision 41, ruled 2026-12-20).
-#
-# Cost: a failed publish cannot be re-run on its own after this; it needs a new
-# build.
+# runs this script once the run has finished with them: both channels published,
+# or the update smoke passed on a CI run (decision 41, ruled 2026-12-20). After a
+# failure they stay, so the failed jobs can be re-run, until that re-run succeeds
+# or their one-day retention ends.
 #
 # Needs: GH_TOKEN with actions: write, GITHUB_REPOSITORY, RUN_ID.
 # DRY_RUN=1 lists what it would delete and deletes nothing.
