@@ -1,0 +1,59 @@
+name: Internal App Build
+
+# Builds the staff-only app (Rostoc Internal) from any branch, tag or commit,
+# without a release tag. A tagged release builds the same three legs; this is
+# the way to build them on their own. It uploads privately to Spaces under
+# internal/v<version>/ and publishes nothing: no manifest, no draft on the
+# update service, no installer kept as an Actions artifact.
+# Links for staff: scripts/internal_build_links.sh <version>.
+
+run-name: Internal app build for ${{ inputs.ref }} (manual by ${{ github.actor }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag, or SHA to build'
+        required: true
+        default: 'main'
+
+permissions:
+  contents: read
+  actions: read
+
+# Two runs of one version write the same private objects, so they queue.
+concurrency:
+  group: internal-app-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.ref }}
+      is_release: true
+      scope: secondary
+      variant: internal
+    secrets: inherit
+
+  # The internal legs are optional in build-matrix.json, so a failed one leaves
+  # `build` green. Here they are the whole point: read each leg's own result.
+  every-leg-built:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every internal leg succeeded
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          legs=$(gh api --paginate \
+            "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name | contains("build-desktop")) | "\(.conclusion) \(.name)"')
+          echo "$legs"
+          [ -n "$legs" ] || { echo "::error::No build leg ran"; exit 1; }
+          if grep -qv '^success ' <<<"$legs"; then
+            echo "::error::An internal leg did not succeed"
+            exit 1
+          fi
