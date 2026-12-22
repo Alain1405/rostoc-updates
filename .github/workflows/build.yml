@@ -164,7 +164,10 @@ jobs:
       POSTHOG_BUILD: ${{ github.run_number }}
       # Frontend kill switch for analytics: disable for CI builds, enable for release builds
       VITE_DISABLE_ANALYTICS: ${{ inputs.is_release && '0' || '1' }}
-    # macOS Intel release builds spend extra time compressing and signing the full DMG.
+    # macOS Intel is the slowest runner, for CI and release builds alike. Release
+    # builds took 44-52m on v0.4.12 and v0.4.13 and hit a 70m limit on v0.4.11;
+    # CI builds of main hit a 50m limit on 2026-11-30 and 2026-12-08, which
+    # turned the whole run red with every other platform green.
     #
     # Linux gets the widest budget, deliberately. It sat at 30 for months and grew
     # into it rather than exceeding it — staging AppImage runs went 27m (08-10) →
@@ -180,7 +183,7 @@ jobs:
     # Successful runs sit at 22-30m, so 90 is roughly triple the observed worst
     # case: it still catches a genuinely hung runner, while no amount of ordinary
     # build growth or runner slowness silently drops a platform again.
-    timeout-minutes: ${{ matrix.platform == 'linux' && 90 || (inputs.is_release && matrix.platform == 'macos' && matrix.arch == 'x86_64' && 70 || 50) }}
+    timeout-minutes: ${{ matrix.platform == 'linux' && 90 || (matrix.platform == 'macos' && matrix.arch == 'x86_64' && 100 || 50) }}
     steps:
       - name: Checkout repo (actions + workflows)
         uses: actions/checkout@v4
