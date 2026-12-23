@@ -227,12 +227,23 @@ runs:
         key: pnpm-${{ runner.os }}-${{ steps.dependency-hashes.outputs.pnpm }}
         restore-keys: pnpm-${{ runner.os }}-
 
+    # Pinned, so a release is built with the uv its internal build was tested
+    # with. Windows takes uv's own Windows installer: the shell one needs
+    # unzip, which GitHub's Windows image lost with Git 2.56.1.windows.2.
     - name: Install uv (Python package manager)
       working-directory: private-src
       shell: bash
+      env:
+        UV_VERSION: '0.14.0'
+        PLATFORM: ${{ inputs.platform }}
       run: |
         set -euo pipefail
-        curl -LsSf https://astral.sh/uv/install.sh | sh
+        if [ "$PLATFORM" = windows ]; then
+          pwsh -NoProfile -ExecutionPolicy Bypass -Command \
+            "\$ErrorActionPreference = 'Stop'; irm https://astral.sh/uv/${UV_VERSION}/install.ps1 | iex"
+        else
+          curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+        fi
         UV_DIR="$HOME/.local/bin"
         echo "UV_BIN=$UV_DIR" >> "$GITHUB_ENV"
         echo "$UV_DIR" >> "$GITHUB_PATH"
